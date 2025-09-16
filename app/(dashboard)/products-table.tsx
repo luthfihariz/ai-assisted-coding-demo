@@ -24,21 +24,37 @@ import { Button } from '@/components/ui/button';
 export function ProductsTable({
   products,
   offset,
-  totalProducts
+  totalProducts,
+  hasNextPage,
+  status
 }: {
   products: SelectProduct[];
   offset: number;
   totalProducts: number;
+  hasNextPage: boolean;
+  status?: 'active' | 'inactive' | 'archived' | null;
 }) {
   let router = useRouter();
   let productsPerPage = 5;
 
   function prevPage() {
-    router.back();
+    const newOffset = Math.max(0, offset - productsPerPage);
+    const params = new URLSearchParams();
+    params.set('offset', newOffset.toString());
+    if (status) {
+      params.set('status', status);
+    }
+    router.push(`/?${params.toString()}`, { scroll: false });
   }
 
   function nextPage() {
-    router.push(`/?offset=${offset}`, { scroll: false });
+    const newOffset = offset + productsPerPage;
+    const params = new URLSearchParams();
+    params.set('offset', newOffset.toString());
+    if (status) {
+      params.set('status', status);
+    }
+    router.push(`/?${params.toString()}`, { scroll: false });
   }
 
   return (
@@ -46,7 +62,7 @@ export function ProductsTable({
       <CardHeader>
         <CardTitle>Products</CardTitle>
         <CardDescription>
-          Manage your products and view their sales performance.
+          Manage your products and view their stock.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -60,7 +76,7 @@ export function ProductsTable({
               <TableHead>Status</TableHead>
               <TableHead className="hidden md:table-cell">Price</TableHead>
               <TableHead className="hidden md:table-cell">
-                Total Sales
+                Stock
               </TableHead>
               <TableHead className="hidden md:table-cell">Created at</TableHead>
               <TableHead>
@@ -76,37 +92,37 @@ export function ProductsTable({
         </Table>
       </CardContent>
       <CardFooter>
-        <form className="flex items-center w-full justify-between">
+        <div className="flex items-center w-full justify-between">
           <div className="text-xs text-muted-foreground">
             Showing{' '}
             <strong>
-              {Math.max(0, Math.min(offset - productsPerPage, totalProducts) + 1)}-{offset}
+              {offset + 1}-{Math.min(offset + productsPerPage, totalProducts)}
             </strong>{' '}
             of <strong>{totalProducts}</strong> products
           </div>
           <div className="flex">
             <Button
-              formAction={prevPage}
+              onClick={prevPage}
               variant="ghost"
               size="sm"
-              type="submit"
-              disabled={offset === productsPerPage}
+              type="button"
+              disabled={offset === 0}
             >
               <ChevronLeft className="mr-2 h-4 w-4" />
               Prev
             </Button>
             <Button
-              formAction={nextPage}
+              onClick={nextPage}
               variant="ghost"
               size="sm"
-              type="submit"
-              disabled={offset + productsPerPage > totalProducts}
+              type="button"
+              disabled={!hasNextPage}
             >
               Next
               <ChevronRight className="ml-2 h-4 w-4" />
             </Button>
           </div>
-        </form>
+        </div>
       </CardFooter>
     </Card>
   );

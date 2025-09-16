@@ -11,7 +11,7 @@ import {
   pgEnum,
   serial
 } from 'drizzle-orm/pg-core';
-import { count, eq, ilike } from 'drizzle-orm';
+import { count, eq, ilike, desc } from 'drizzle-orm';
 import { createInsertSchema } from 'drizzle-zod';
 
 export const db = drizzle(neon(process.env.POSTGRES_URL!));
@@ -52,21 +52,80 @@ export async function getProducts(
     };
   }
 
-  if (offset === null) {
-    return { products: [], newOffset: null, totalProducts: 0 };
-  }
+  const totalProductsResult: { count: number }[] = await db
+    .select({ count: count() })
+    .from(products);
+  const totalProducts = totalProductsResult[0].count;
 
-  let totalProducts = await db.select({ count: count() }).from(products);
-  let moreProducts = await db.select().from(products).limit(5).offset(offset);
-  let newOffset = moreProducts.length >= 5 ? offset + 5 : null;
+  let moreProducts: SelectProduct[] = await db
+    .select()
+    .from(products)
+    .orderBy(desc(products.availableAt))
+    .limit(5)
+    .offset(offset);
+
+  // Check if there are more products after this batch
+  const hasMore = offset + moreProducts.length < totalProducts;
+  const newOffset = hasMore ? offset + 5 : null;
 
   return {
     products: moreProducts,
     newOffset,
-    totalProducts: totalProducts[0].count
+    totalProducts
   };
 }
 
 export async function deleteProductById(id: number) {
   await db.delete(products).where(eq(products.id, id));
+}
+
+export async function insertProduct(product: {
+  name: string;
+  price: number;
+  stock: number;
+  status: 'active' | 'inactive' | 'archived';
+  imageUrl: string;
+  availableAt: Date;
+}) {
+  await db.insert(products).values({
+    name: product.name,
+    price: product.price.toString(),
+    stock: product.stock,
+    status: product.status,
+    imageUrl: product.imageUrl,
+    availableAt: product.availableAt
+  });
+}
+
+export async function updateProductById(
+  id: number,
+  product: {
+    name: string;
+    price: number;
+    stock: number;
+    status: 'active' | 'inactive' | 'archived';
+    imageUrl: string;
+  }
+) {
+  await db
+    .update(products)
+    .set({
+      name: product.name,
+      price: product.price.toString(),
+      stock: product.stock,
+      status: product.status,
+      imageUrl: product.imageUrl
+    })
+    .where(eq(products.id, id));
+}
+
+export async function getProductById(
+  id: number
+): Promise<SelectProduct | null> {
+  const result = await db
+    .select()
+    .from(products)
+    .where(eq(products.id, id))
+    .limit(1);
+  return result[0] || null;
 }

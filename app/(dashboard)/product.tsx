@@ -12,6 +12,7 @@ import { MoreHorizontal } from 'lucide-react';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { SelectProduct } from '@/lib/db';
 import { deleteProduct } from './actions';
+import { EditProductDialog } from './edit-product-dialog';
 
 export function Product({ product }: { product: SelectProduct }) {
   return (
@@ -46,7 +47,11 @@ export function Product({ product }: { product: SelectProduct }) {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-            <DropdownMenuItem>Edit</DropdownMenuItem>
+            <EditProductDialog product={product}>
+              <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                Edit
+              </DropdownMenuItem>
+            </EditProductDialog>
             <DropdownMenuItem>
               <form action={deleteProduct}>
                 <button type="submit">Delete</button>
