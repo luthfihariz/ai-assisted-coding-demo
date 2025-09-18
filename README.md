@@ -1,13 +1,3 @@
-<div align="center"><strong>Next.js 15 Admin Dashboard Template</strong></div>
-<div align="center">Built with the Next.js App Router</div>
-<br />
-<div align="center">
-<a href="https://next-admin-dash.vercel.app/">Demo</a>
-<span> · </span>
-<a href="https://vercel.com/templates/next.js/admin-dashboard-tailwind-postgres-react-nextjs">Clone & Deploy</a>
-<span>
-</div>
-
 ## Overview
 
 This is a modern, production-ready admin dashboard template built with cutting-edge technologies and best practices. The application demonstrates a complete product management system with authentication, CRUD operations, and responsive design.
