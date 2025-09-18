@@ -1,0 +1,128 @@
+---
+globs: "*.ts,*.tsx"
+---
+
+# TypeScript Patterns and Best Practices
+
+## Component Patterns
+
+### Server Components (Default)
+```tsx
+// app/(dashboard)/page.tsx - Server Component
+export default async function ProductsPage(props: {
+  searchParams: Promise<{ q: string; offset: string }>;
+}) {
+  const searchParams = await props.searchParams;
+  const { products } = await getProducts(searchParams.q);
+  return <ProductsTable products={products} />;
+}
+```
+
+### Client Components (Interactive)
+```tsx
+// Mark with 'use client' for interactivity
+'use client';
+export function AddProductDialog() {
+  const [open, setOpen] = useState(false);
+  // Interactive logic here
+}
+```
+
+### Server Actions (Form Handling)
+```tsx
+// app/(dashboard)/actions.ts
+'use server';
+export async function createProduct(formData: FormData) {
+  // Validate and process form data
+  await insertProduct(validatedData);
+  revalidatePath('/');
+}
+```
+
+## Type Safety Rules
+
+### 1. Database Types
+- Use Drizzle's type inference: `SelectProduct = typeof products.$inferSelect`
+- Import types from [lib/db.ts](mdc:lib/db.ts): `import { SelectProduct } from '@/lib/db'`
+- Use Zod schemas for validation: `insertProductSchema.parse(data)`
+
+### 2. Component Props
+```tsx
+interface ProductTableProps {
+  products: SelectProduct[];
+  offset: number;
+  totalProducts: number;
+  hasNextPage: boolean;
+}
+```
+
+### 3. Form Handling
+- Use FormData for server actions
+- Validate with Zod schemas before database operations
+- Handle errors with try-catch blocks
+
+### 4. Authentication Types
+```tsx
+import { auth } from '@/lib/auth';
+
+export async function UserComponent() {
+  const session = await auth();
+  const user = session?.user; // Properly typed from Auth.js
+}
+```
+
+## Import Patterns
+
+### Path Aliases
+- Use `@/` for absolute imports from root
+- `@/components/ui/button` for UI components
+- `@/lib/db` for database operations
+- `@/lib/auth` for authentication
+
+### Component Imports
+```tsx
+// UI Components
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+
+// Database
+import { getProducts, SelectProduct } from '@/lib/db';
+
+// Auth
+import { auth, signOut } from '@/lib/auth';
+```
+
+## Error Handling
+
+### Server Actions
+```tsx
+export async function createProduct(formData: FormData) {
+  try {
+    const validatedData = insertProductSchema.parse({
+      name: formData.get('name'),
+      // ... other fields
+    });
+    await insertProduct(validatedData);
+    revalidatePath('/');
+  } catch (error) {
+    throw new Error('Failed to create product');
+  }
+}
+```
+
+### Client Components
+```tsx
+const [isLoading, setIsLoading] = useState(false);
+
+async function handleSubmit(formData: FormData) {
+  setIsLoading(true);
+  try {
+    await createProduct(formData);
+    router.refresh();
+  } catch (error) {
+    console.error('Error:', error);
+  } finally {
+    setIsLoading(false);
+  }
+}
+```

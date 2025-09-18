@@ -1,0 +1,286 @@
+---
+alwaysApply: true
+---
+
+# Coding Standards and Best Practices
+
+## Code Quality Standards
+
+### TypeScript Configuration
+- **Strict Mode**: Enabled in [tsconfig.json](mdc:tsconfig.json) for maximum type safety
+- **No Any Types**: Avoid `any`, use proper typing or `unknown`
+- **Explicit Return Types**: For complex functions, specify return types
+- **Import Organization**: Use path aliases with `@/` prefix
+
+### Prettier Configuration
+Formatting rules defined in [package.json](mdc:package.json):
+```json
+{
+  "prettier": {
+    "arrowParens": "always",
+    "singleQuote": true,
+    "tabWidth": 2,
+    "trailingComma": "none"
+  }
+}
+```
+
+## Component Standards
+
+### Naming Conventions
+- **Components**: PascalCase (`ProductTable`, `AddProductDialog`)
+- **Files**: kebab-case for multi-word files (`add-product-dialog.tsx`)
+- **Functions**: camelCase (`getProducts`, `handleSubmit`)
+- **Constants**: UPPER_SNAKE_CASE (`API_BASE_URL`)
+
+### Component Structure
+```tsx
+'use client'; // Only if needed for interactivity
+
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { createProduct } from './actions';
+
+interface ComponentProps {
+  // Define props interface
+}
+
+export function ComponentName({ prop1, prop2 }: ComponentProps) {
+  // 1. Hooks
+  const [state, setState] = useState(false);
+  
+  // 2. Event handlers
+  const handleClick = () => {
+    // Handle logic
+  };
+  
+  // 3. Render
+  return (
+    <div>
+      {/* JSX */}
+    </div>
+  );
+}
+```
+
+### Server vs Client Components
+
+#### Prefer Server Components
+```tsx
+// ✅ Good - Server Component (default)
+export default async function ProductsPage() {
+  const products = await getProducts();
+  return <ProductsTable products={products} />;
+}
+```
+
+#### Use Client Components Sparingly
+```tsx
+// ✅ Good - Client Component only when needed
+'use client';
+export function InteractiveButton() {
+  const [clicked, setClicked] = useState(false);
+  return <Button onClick={() => setClicked(true)}>Click me</Button>;
+}
+```
+
+## Data Handling Standards
+
+### Server Actions Pattern
+```tsx
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { insertProduct } from '@/lib/db';
+
+export async function createProduct(formData: FormData) {
+  // 1. Extract data
+  const name = formData.get('name') as string;
+  
+  // 2. Validate
+  if (!name) {
+    throw new Error('Name is required');
+  }
+  
+  // 3. Process
+  await insertProduct({ name, /* ... */ });
+  
+  // 4. Revalidate
+  revalidatePath('/');
+}
+```
+
+### Error Handling
+```tsx
+// ✅ Good - Proper error handling
+try {
+  await createProduct(formData);
+  setOpen(false);
+  router.refresh();
+} catch (error) {
+  console.error('Error creating product:', error);
+  // Show user-friendly error message
+  alert('Failed to create product. Please try again.');
+} finally {
+  setIsLoading(false);
+}
+```
+
+## Performance Standards
+
+### Image Optimization
+```tsx
+import Image from 'next/image';
+
+// ✅ Good - Optimized images
+<Image
+  src={product.imageUrl}
+  alt="Product image"
+  width={64}
+  height={64}
+  className="rounded-md object-cover"
+/>
+```
+
+### Dynamic Imports (When Needed)
+```tsx
+// ✅ For heavy components that aren't always needed
+const HeavyComponent = dynamic(() => import('./HeavyComponent'), {
+  loading: () => <div>Loading...</div>
+});
+```
+
+## Accessibility Standards
+
+### Semantic HTML
+```tsx
+// ✅ Good - Semantic structure
+<main className="dashboard-content">
+  <header>
+    <h1>Products</h1>
+  </header>
+  <section>
+    <ProductsTable />
+  </section>
+</main>
+```
+
+### ARIA Labels and Screen Reader Support
+```tsx
+// ✅ Good - Accessible button
+<Button aria-haspopup="true" size="icon">
+  <MoreHorizontal className="h-4 w-4" />
+  <span className="sr-only">Toggle menu</span>
+</Button>
+```
+
+### Form Accessibility
+```tsx
+// ✅ Good - Proper form labeling
+<div className="grid grid-cols-4 items-center gap-4">
+  <Label htmlFor="product-name" className="text-right">
+    Name
+  </Label>
+  <Input
+    id="product-name"
+    name="name"
+    required
+    aria-describedby="name-error"
+  />
+</div>
+```
+
+## Security Standards
+
+### Server-Only Code
+```tsx
+// ✅ Good - Mark server-only code
+import 'server-only';
+import { db } from './db-connection';
+```
+
+### Input Validation
+```tsx
+// ✅ Good - Always validate inputs
+export async function updateProduct(formData: FormData) {
+  const id = formData.get('id') as string;
+  
+  if (!id || isNaN(Number(id))) {
+    throw new Error('Invalid product ID');
+  }
+  
+  // Continue with validated data...
+}
+```
+
+### Environment Variables
+```tsx
+// ✅ Good - Validate required env vars
+const databaseUrl = process.env.POSTGRES_URL;
+if (!databaseUrl) {
+  throw new Error('POSTGRES_URL environment variable is required');
+}
+```
+
+## File Organization Standards
+
+### Import Order
+```tsx
+// 1. React/Next.js imports
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+
+// 2. Third-party libraries
+import { PlusCircle } from 'lucide-react';
+
+// 3. Internal UI components
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent } from '@/components/ui/dialog';
+
+// 4. Internal utilities/actions
+import { createProduct } from './actions';
+import { cn } from '@/lib/utils';
+```
+
+### Export Patterns
+```tsx
+// ✅ Good - Named exports for components
+export function ProductTable() { /* ... */ }
+
+// ✅ Good - Default export for pages
+export default function ProductsPage() { /* ... */ }
+```
+
+## Testing Considerations
+
+### Component Testing
+- Test user interactions, not implementation details
+- Use React Testing Library patterns
+- Mock external dependencies (database, auth)
+
+### Type Safety Testing
+- Rely on TypeScript for compile-time safety
+- Use Zod schemas for runtime validation testing
+- Test edge cases with proper error handling
+
+## Documentation Standards
+
+### Component Documentation
+```tsx
+/**
+ * ProductTable component displays a paginated list of products
+ * with actions for editing and deleting.
+ * 
+ * @param products - Array of product objects from database
+ * @param offset - Current pagination offset
+ * @param totalProducts - Total number of products for pagination
+ */
+export function ProductTable({ products, offset, totalProducts }: ProductTableProps) {
+  // Component implementation
+}
+```
+
+### README Updates
+- Keep [README.md](mdc:README.md) updated with architectural changes
+- Document new patterns and conventions
+- Include setup instructions for new dependencies

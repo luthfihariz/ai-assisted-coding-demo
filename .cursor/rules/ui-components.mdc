@@ -1,0 +1,172 @@
+---
+globs: "*.tsx,components/**/*"
+---
+
+# UI Component Guidelines
+
+## Component Library Structure
+
+### Shadcn/ui Components
+All UI components are located in [components/ui/](mdc:components/ui/) and follow Shadcn/ui patterns:
+
+- **Base Components**: Button, Input, Card, Dialog, etc.
+- **Compound Components**: DropdownMenu, Select, Table
+- **Layout Components**: Sheet, Tooltip, Breadcrumb
+
+### Usage Patterns
+
+#### Button Component
+```tsx
+import { Button } from '@/components/ui/button';
+
+// Variants: default, destructive, outline, secondary, ghost, link
+// Sizes: default, sm, lg, icon
+<Button variant="outline" size="sm">
+  Click me
+</Button>
+```
+
+#### Dialog Pattern
+```tsx
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger
+} from '@/components/ui/dialog';
+
+<Dialog open={open} onOpenChange={setOpen}>
+  <DialogTrigger asChild>
+    <Button>Open Dialog</Button>
+  </DialogTrigger>
+  <DialogContent>
+    <DialogHeader>
+      <DialogTitle>Title</DialogTitle>
+      <DialogDescription>Description</DialogDescription>
+    </DialogHeader>
+    {/* Content */}
+    <DialogFooter>
+      <Button>Action</Button>
+    </DialogFooter>
+  </DialogContent>
+</Dialog>
+```
+
+#### Form Components
+```tsx
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+<div className="grid grid-cols-4 items-center gap-4">
+  <Label htmlFor="name" className="text-right">Name</Label>
+  <Input id="name" name="name" className="col-span-3" required />
+</div>
+```
+
+## Styling Guidelines
+
+### Tailwind CSS Classes
+- Use Tailwind utility classes for styling
+- Follow mobile-first responsive design: `className="w-full md:w-auto"`
+- Use design tokens from [tailwind.config.ts](mdc:tailwind.config.ts)
+
+### CSS Variables
+Theme colors are defined in [app/globals.css](mdc:app/globals.css):
+```css
+--primary: 222.2 47.4% 11.2%;
+--secondary: 210 40% 96.1%;
+--muted: 210 40% 96.1%;
+```
+
+### Component Variants
+Use `class-variance-authority` for component variants:
+```tsx
+const buttonVariants = cva(
+  "base-classes",
+  {
+    variants: {
+      variant: {
+        default: "bg-primary text-primary-foreground",
+        outline: "border border-input bg-background"
+      }
+    }
+  }
+);
+```
+
+## Responsive Design
+
+### Breakpoints
+- `sm:` - 640px and up
+- `md:` - 768px and up  
+- `lg:` - 1024px and up
+- `xl:` - 1280px and up
+
+### Layout Patterns
+```tsx
+// Mobile-first responsive grid
+<div className="grid gap-2 md:gap-4">
+  <div className="hidden md:table-cell">Desktop only</div>
+  <div className="sm:hidden">Mobile only</div>
+</div>
+```
+
+## Accessibility
+
+### ARIA Labels
+```tsx
+<Button aria-haspopup="true" size="icon">
+  <MoreHorizontal className="h-4 w-4" />
+  <span className="sr-only">Toggle menu</span>
+</Button>
+```
+
+### Keyboard Navigation
+- All interactive elements must be keyboard accessible
+- Use proper focus states
+- Implement proper tab order
+
+## Icon Usage
+
+### Lucide React Icons
+```tsx
+import { PlusCircle, MoreHorizontal, Search } from 'lucide-react';
+
+<PlusCircle className="h-3.5 w-3.5" />
+```
+
+### Custom Icons
+Custom SVG icons are defined in [components/icons.tsx](mdc:components/icons.tsx):
+```tsx
+import { VercelLogo, Spinner } from '@/components/icons';
+```
+
+## Component Composition
+
+### Compound Components
+```tsx
+// Table composition
+<Table>
+  <TableHeader>
+    <TableRow>
+      <TableHead>Name</TableHead>
+    </TableRow>
+  </TableHeader>
+  <TableBody>
+    <TableRow>
+      <TableCell>Content</TableCell>
+    </TableRow>
+  </TableBody>
+</Table>
+```
+
+### Slot Pattern (Radix UI)
+```tsx
+<Button asChild>
+  <Link href="/dashboard">Go to Dashboard</Link>
+</Button>
+```

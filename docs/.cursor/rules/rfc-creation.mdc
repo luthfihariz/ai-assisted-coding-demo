@@ -1,0 +1,117 @@
+---
+globs: docs/
+alwaysApply: false
+---
+
+# RFC Creation Template
+
+## Quick Reference
+Every RFC must include:
+1. **Header** - Feature name, author, date, status
+2. **Summary** - Brief overview (2-4 sentences)
+3. **Background** - Context and problem statement  
+4. **Proposal** - Technical approach with sample implementation
+5. **Options** - Multiple approaches with pros/cons
+
+**Important:** 
+- RFCs should cover the complete full-stack solution when necessary. Don't split frontend and backend into separate RFCs unless they are truly independent features.
+- Don't overengineer solution, try the best to fit with the current implementation and find a good balance between scalable solution and delivery speed.
+- Keep the RFC short under 400 lines but make sure all the important items are highlighted properly.
+
+## RFC Template Structure
+
+### Header
+```markdown
+# RFC-XXX: [Feature Name]
+
+**Author:** [Your Name]
+**Date:** [YYYY-MM-DD]  
+**Status:** [Draft | Under Review | Approved | Implemented | Rejected]
+**Project:** [Project/Component Name]
+```
+
+### Summary
+Brief 2-4 sentence overview of what this RFC proposes.
+
+### Background
+- **Context:** Why is this change needed?
+- **Current State:** What exists today and limitations
+- **Problem Statement:** What specific problem we're solving
+- **Requirements:** What the solution must accomplish
+
+### Proposal
+**Technical Approach:**
+- Core solution description (full-stack when applicable)
+- How frontend and backend components interact
+- Data flow from UI to database
+- Integration with existing systems
+
+**Sample Implementation:**
+```typescript
+// Frontend component
+export function FeatureComponent() {
+  // UI implementation
+}
+
+// Backend API route
+export async function POST(request: Request) {
+  // Server implementation
+}
+
+// Database schema/queries
+const featureTable = pgTable('features', {
+  // Schema definition
+});
+```
+Notes: no need to have the sample implementation to be detail and completed, just at a high level/scaffold and potentially showing integration to an existing code.
+
+
+### Implementation Options
+
+#### Option A: [Recommended] ⭐ **RECOMMENDED**
+**Approach:** [Description]
+
+**Pros:**
+- [Advantage 1]
+- [Advantage 2]
+
+**Cons:**
+- [Disadvantage 1]
+- [Disadvantage 2]
+
+#### Option B: [Alternative]
+**Approach:** [Description]
+**Why Not Chosen:** [Reasoning]
+
+Notes: don't create an alternative options that contradict with the requirement, all the implementation must trying to be as close as possible to the requirement. Alternative options are another approaches that can probably reach the same goal, but require different level of effort, maintanability, or integration level to the existing system.
+
+
+### Risk Assessment
+- **Risk:** [Description] → **Mitigation:** [Solution]
+
+### Success Metrics
+- **Performance:** [Measurable goals]
+- **Functionality:** [Completion criteria]
+
+## File Organization
+- **Format:** `RFC-XXX-Feature-Name.md` (zero-padded numbers)
+- **Location:** `docs/[feature-name]/RFC-XXX-Feature-Name.md`
+- **Scope:** One RFC per complete feature (full-stack when applicable)
+- **Example:**
+```
+docs/
+├── csv-import/
+│   └── RFC-001-CSV-Import-System.md  // Full-stack solution
+├── user-auth/
+│   └── RFC-002-User-Authentication.md  // Complete auth system
+└── notifications/
+    └── RFC-003-Notification-System.md  // End-to-end notifications
+```
+
+## Quality Standards
+- Include realistic code examples using project patterns
+- Show TypeScript types and error handling
+- Document performance and security implications
+- Reference existing project architecture
+- Use clear, concise language with diagrams for complex flows
+

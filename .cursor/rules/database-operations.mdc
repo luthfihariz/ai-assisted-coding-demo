@@ -1,0 +1,251 @@
+---
+description: "Database operations, Drizzle ORM patterns, and data management"
+---
+
+# Database Operations with Drizzle ORM
+
+## Database Configuration
+
+### Connection Setup
+Database configuration is in [lib/db.ts](mdc:lib/db.ts):
+```typescript
+import 'server-only';
+import { neon } from '@neondatabase/serverless';
+import { drizzle } from 'drizzle-orm/neon-http';
+
+export const db = drizzle(neon(process.env.POSTGRES_URL!));
+```
+
+### Schema Definition
+```typescript
+export const statusEnum = pgEnum('status', ['active', 'inactive', 'archived']);
+
+export const products = pgTable('products', {
+  id: serial('id').primaryKey(),
+  imageUrl: text('image_url').notNull(),
+  name: text('name').notNull(),
+  status: statusEnum('status').notNull(),
+  price: numeric('price', { precision: 10, scale: 2 }).notNull(),
+  stock: integer('stock').notNull(),
+  availableAt: timestamp('available_at').notNull()
+});
+```
+
+## Type Safety
+
+### Type Inference
+```typescript
+// Automatically infer types from schema
+export type SelectProduct = typeof products.$inferSelect;
+export type InsertProduct = typeof products.$inferInsert;
+
+// Zod schema for validation
+export const insertProductSchema = createInsertSchema(products);
+```
+
+### Usage in Components
+```typescript
+import { SelectProduct } from '@/lib/db';
+
+interface ProductTableProps {
+  products: SelectProduct[];
+}
+```
+
+## CRUD Operations
+
+### Create (Insert)
+```typescript
+export async function insertProduct(product: {
+  name: string;
+  price: number;
+  stock: number;
+  status: 'active' | 'inactive' | 'archived';
+  imageUrl: string;
+  availableAt: Date;
+}) {
+  await db.insert(products).values({
+    name: product.name,
+    price: product.price.toString(),
+    stock: product.stock,
+    status: product.status,
+    imageUrl: product.imageUrl,
+    availableAt: product.availableAt
+  });
+}
+```
+
+### Read (Select)
+```typescript
+import { eq, ilike, desc, count } from 'drizzle-orm';
+
+// Get all products with pagination
+export async function getProducts(search: string, offset: number) {
+  if (search) {
+    return {
+      products: await db
+        .select()
+        .from(products)
+        .where(ilike(products.name, `%${search}%`))
+        .limit(1000),
+      newOffset: null,
+      totalProducts: 0
+    };
+  }
+
+  const totalProducts = await db
+    .select({ count: count() })
+    .from(products);
+
+  const moreProducts = await db
+    .select()
+    .from(products)
+    .orderBy(desc(products.availableAt))
+    .limit(5)
+    .offset(offset);
+
+  return {
+    products: moreProducts,
+    newOffset: offset + 5,
+    totalProducts: totalProducts[0].count
+  };
+}
+
+// Get single product
+export async function getProductById(id: number) {
+  const result = await db
+    .select()
+    .from(products)
+    .where(eq(products.id, id))
+    .limit(1);
+  return result[0] || null;
+}
+```
+
+### Update
+```typescript
+export async function updateProductById(
+  id: number,
+  product: Partial<InsertProduct>
+) {
+  await db
+    .update(products)
+    .set(product)
+    .where(eq(products.id, id));
+}
+```
+
+### Delete
+```typescript
+export async function deleteProductById(id: number) {
+  await db.delete(products).where(eq(products.id, id));
+}
+```
+
+## Query Patterns
+
+### Filtering and Search
+```typescript
+// Case-insensitive search
+.where(ilike(products.name, `%${search}%`))
+
+// Multiple conditions
+.where(and(
+  eq(products.status, 'active'),
+  gt(products.stock, 0)
+))
+```
+
+### Sorting and Pagination
+```typescript
+// Sorting
+.orderBy(desc(products.availableAt))
+.orderBy(asc(products.name))
+
+// Pagination
+.limit(5)
+.offset(offset)
+```
+
+### Aggregation
+```typescript
+// Count records
+const totalCount = await db
+  .select({ count: count() })
+  .from(products);
+
+// Group by status
+const statusCounts = await db
+  .select({
+    status: products.status,
+    count: count()
+  })
+  .from(products)
+  .groupBy(products.status);
+```
+
+## Validation Patterns
+
+### Server Action Validation
+```typescript
+'use server';
+
+export async function createProduct(formData: FormData) {
+  // Extract and validate form data
+  const rawData = {
+    name: formData.get('name') as string,
+    price: formData.get('price') as string,
+    stock: formData.get('stock') as string,
+    status: formData.get('status') as 'active' | 'inactive' | 'archived',
+    imageUrl: formData.get('imageUrl') as string,
+  };
+
+  // Validate with Zod schema
+  const validatedData = insertProductSchema.parse({
+    ...rawData,
+    price: parseFloat(rawData.price),
+    stock: parseInt(rawData.stock, 10),
+    availableAt: new Date()
+  });
+
+  await insertProduct(validatedData);
+  revalidatePath('/');
+}
+```
+
+## Error Handling
+
+### Database Errors
+```typescript
+try {
+  await insertProduct(productData);
+} catch (error) {
+  if (error instanceof Error) {
+    throw new Error(`Database operation failed: ${error.message}`);
+  }
+  throw new Error('Unknown database error');
+}
+```
+
+### Validation Errors
+```typescript
+import { ZodError } from 'zod';
+
+try {
+  const validatedData = insertProductSchema.parse(rawData);
+} catch (error) {
+  if (error instanceof ZodError) {
+    throw new Error(`Validation failed: ${error.errors.map(e => e.message).join(', ')}`);
+  }
+  throw error;
+}
+```
+
+## Best Practices
+
+1. **Always use `'server-only'`** at the top of database files
+2. **Type everything** using Drizzle's type inference
+3. **Validate input** with Zod schemas before database operations
+4. **Use transactions** for multi-table operations
+5. **Handle errors gracefully** with proper error messages
+6. **Use `revalidatePath()`** after mutations to update cached data

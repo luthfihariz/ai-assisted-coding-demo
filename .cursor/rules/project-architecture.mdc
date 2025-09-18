@@ -1,0 +1,67 @@
+---
+alwaysApply: true
+---
+
+# Next.js 15 Admin Dashboard - Project Architecture
+
+## Core Architecture Principles
+
+This is a **Next.js 15 App Router** project with **TypeScript** and modern React patterns. Key architectural decisions:
+
+### 1. App Router Structure
+- **Route Groups**: `(dashboard)` groups authenticated pages without affecting URLs
+- **Server Components by Default**: Use React Server Components unless interactivity is needed
+- **Client Components**: Mark with `'use client'` only when necessary for state/events
+- **Server Actions**: Use `'use server'` for form handling instead of API routes
+
+### 2. Authentication Flow
+- **Middleware Protection**: [middleware.ts](mdc:middleware.ts) protects all routes except login
+- **Auth Configuration**: [lib/auth.ts](mdc:lib/auth.ts) contains Auth.js v5 setup with GitHub OAuth
+- **Session Management**: Use `auth()` function from [lib/auth.ts](mdc:lib/auth.ts) to get user sessions
+
+### 3. Database Layer
+- **ORM**: Drizzle ORM with PostgreSQL (Neon database)
+- **Schema**: Defined in [lib/db.ts](mdc:lib/db.ts) with type-safe operations
+- **Validation**: Zod schemas for runtime validation
+- **Server-Only**: Database operations marked with `'server-only'`
+
+### 4. Component Organization
+- **UI Components**: Reusable components in [components/ui/](mdc:components/ui/) (Shadcn/ui + Radix UI)
+- **Page Components**: Feature-specific components in [app/(dashboard)/](mdc:app/(dashboard)/)
+- **Layout Components**: Nested layouts for consistent structure
+
+### 5. Styling System
+- **Tailwind CSS**: Utility-first styling with design tokens
+- **CSS Variables**: Theme system defined in [app/globals.css](mdc:app/globals.css)
+- **Component Variants**: Use `class-variance-authority` for component styling
+
+## File Structure Guidelines
+
+```
+app/
+├── (dashboard)/          # Protected route group
+│   ├── layout.tsx       # Dashboard layout with navigation
+│   ├── page.tsx         # Main dashboard page
+│   ├── actions.ts       # Server actions for CRUD operations
+│   └── [feature]/       # Feature-specific pages
+├── api/                 # API routes (minimal usage)
+├── login/              # Authentication pages
+└── layout.tsx          # Root layout
+
+components/
+├── ui/                 # Reusable UI components (Shadcn/ui)
+└── icons.tsx          # Custom SVG icons
+
+lib/
+├── auth.ts            # Authentication configuration
+├── db.ts              # Database schema and operations
+└── utils.ts           # Utility functions
+```
+
+## Key Dependencies
+- **Framework**: Next.js 15 with App Router and Turbopack
+- **Database**: Drizzle ORM + Neon PostgreSQL
+- **Auth**: Auth.js v5 with GitHub OAuth
+- **UI**: Shadcn/ui + Radix UI + Tailwind CSS
+- **Validation**: Zod for schema validation
+- **Icons**: Lucide React
